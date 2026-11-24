@@ -1,0 +1,10 @@
+const base = 'http://127.0.0.1:5181/api';
+const r = await (await fetch(`${base}/ragas?q=mohanam&scope=all`)).json();
+const m = r.items[0];
+console.log('api songCount:', m.songCount, '| songs:', m.filmSongCount);
+const detail = await (await fetch(`${base}/ragas/mohanam`)).json();
+console.log('detail songs returned:', detail.songs.length);
+const talas = await (await fetch(`${base}/talas`)).json();
+console.log('talas order:', talas.items.slice(0, 8).map((t) => `${t.commonName}(${t.beats},${t.songCount})`).join(' '));
+const data = JSON.parse(await (await import('node:fs/promises')).readFile('data/ragas.json', 'utf8'));
+console.log('json songCount:', data.find((x) => x.id === 'mohanam').songCount);
