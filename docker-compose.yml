@@ -1,0 +1,14 @@
+services:
+  enna-ragam:
+    build: .
+    ports:
+      - "5181:5181"
+    environment:
+      - AUDD_TOKEN=${AUDD_TOKEN:-}
+      - HOST=0.0.0.0
+    volumes:
+      - enna-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  enna-data:
