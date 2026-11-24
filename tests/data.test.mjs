@@ -81,8 +81,26 @@ test('stats match the data files', () => {
   assert.ok(stats.sources.length >= 4);
 });
 
-test('spot checks against well documented ragas', () => {
-  const byId = Object.fromEntries(ragas.map((r) => [r.id, r]));
+test('languages and composers are normalised', () => {
+  const known = new Set(['Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Hindi', 'Sanskrit', 'Bengali', 'Marathi', 'Odia']);
+  for (const song of songs) {
+    if (song.language) {
+      assert.ok(!song.language.startsWith('|'), `${song.title}: stray pipe in language`);
+      for (const part of song.language.split(' · ')) {
+        assert.ok(known.has(part), `${song.title}: unexpected language "${part}"`);
+      }
+    }
+    assert.ok(!/\((composer|singer|music director)\)\s*$/i.test(song.composer), `${song.title}: raw composer suffix`);
+  }
+  for (const lang of ['Tamil', 'Telugu']) {
+    const count = songs.filter((s) => s.language === lang).length;
+    assert.ok(count > 300, `expected a solid ${lang} catalogue, got ${count}`);
+  }
+  assert.ok(songs.some((s) => s.language === 'Kannada'));
+  assert.ok(songs.some((s) => s.language === 'Malayalam'));
+});
+
+test('spot checks against well documented ragas', () => {  const byId = Object.fromEntries(ragas.map((r) => [r.id, r]));
   assert.deepEqual(byId['kalyani'].arohana, [0, 2, 4, 6, 7, 9, 11]);
   assert.deepEqual(byId['mohanam'].arohana, [0, 2, 4, 7, 9]);
   assert.deepEqual(byId['hindolam'].arohana, [0, 3, 5, 8, 10]);

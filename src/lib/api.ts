@@ -151,6 +151,7 @@ const staticApi: typeof serverApi = {
       if (params.tala && s.talaId !== params.tala) return false;
       if (params.kind && s.kind !== params.kind) return false;
       if (params.composer && s.composer !== params.composer) return false;
+      if (params.language && !String(s.language || '').toLowerCase().includes(String(params.language).toLowerCase())) return false;
       if (q && !(`${s.title} ${s.composer} ${s.film} ${s.singer} ${s.ragaName}`.toLowerCase().includes(q))) return false;
       return true;
     });

@@ -63,6 +63,8 @@ Development: `npm run dev` starts the API on 5181 and Vite on 5180 with a proxy.
 - `data/talas.json` — the 35 sapta-tala combinations derived arithmetically from angas (laghu = jati, drutam = 2, anudrutam = 1), plus Misra Chapu and Khanda Chapu.
 - `data/songs.json` — composer composition lists (Tyagaraja, Dikshitar, Syama Sastri, Swathi Thirunal, Purandara Dasa), the film-songs-by-raga table, and film tables on individual raga pages.
 
+Song languages come from the source tables and are never inferred: Tamil (421), Telugu (360), Kannada (39), Malayalam (16), Sanskrit (33), plus the Hindi film catalogue (587) that the same by-raga table covers. ~930 rows have no language recorded in their source and stay blank rather than being guessed. Search by language from the search page.
+
 Every record keeps `source` (the article URL). No raga, tala or composer is inferred from a song's title.
 
 Tests enforce this:

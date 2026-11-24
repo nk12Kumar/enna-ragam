@@ -140,6 +140,36 @@ const col = (headers, patterns) => {
   return -1;
 };
 
+const LANGUAGES = {
+  tamil: 'Tamil', telugu: 'Telugu', kannada: 'Kannada', malayalam: 'Malayalam',
+  hindi: 'Hindi', sanskrit: 'Sanskrit', bengali: 'Bengali', marathi: 'Marathi', oriya: 'Odia',
+};
+
+// Source tables are inconsistent: some cells carry a stray leading pipe, some have a
+// singer's name where the language should be. Keep only values we can name, blank the rest.
+function normalizeLanguage(raw) {
+  const text = stripMarkup(raw).replace(/^\|+\s*/, '').trim();
+  if (!text) return '';
+  const found = Object.keys(LANGUAGES).filter((lang) => text.toLowerCase().includes(lang));
+  if (!found.length) return '';
+  return [...new Set(found.map((l) => LANGUAGES[l]))].join(' · ');
+}
+
+// "Ilaiyaraaja (composer)" -> "Ilaiyaraaja"; "Ram Rajya (1943 film)" -> "Ram Rajya"
+function cleanPerson(raw) {
+  return stripMarkup(raw)
+    .replace(/^\|+\s*/, '')
+    .replace(/\s*\((?:composer|music director|singer|singer-songwriter|playback singer|lyricist)\)\s*$/i, '')
+    .trim();
+}
+
+function cleanFilm(raw) {
+  return stripMarkup(raw)
+    .replace(/^\|+\s*/, '')
+    .replace(/\s*\((?:film|Tamil film|Telugu film|Hindi film|Kannada film|Malayalam film|\d{4} film)\)\s*$/i, '')
+    .trim();
+}
+
 /* ----------------------------------------------------------------- melakarta */
 async function buildMelakarta() {
   const { pages } = await fetchMany(['Melakarta']);
@@ -364,10 +394,10 @@ function ragaDetailFromWikitext(wt, articleTitle = '') {
         title,
         kind: 'film',
         year: iYear >= 0 ? (row[iYear] || '').match(/\d{4}/)?.[0] ?? '' : '',
-        film: iMovie >= 0 ? stripMarkup(row[iMovie] ?? '') : '',
-        composer: iComposer >= 0 ? stripMarkup(row[iComposer] ?? '') : '',
-        singer: iSinger >= 0 ? stripMarkup(row[iSinger] ?? '') : '',
-        language: lang,
+        film: iMovie >= 0 ? cleanFilm(row[iMovie] ?? '') : '',
+        composer: iComposer >= 0 ? cleanPerson(row[iComposer] ?? '') : '',
+        singer: iSinger >= 0 ? cleanPerson(row[iSinger] ?? '') : '',
+        language: normalizeLanguage(lang) || lang,
       });
     }
   }
@@ -535,7 +565,7 @@ async function buildSongs(index) {
           ragaId: index.resolveCell(row[iRaga] ?? ''),
           tala: iTala >= 0 ? stripMarkup(row[iTala] ?? '') : '',
           talaId: iTala >= 0 ? normalizeTalaName(row[iTala] ?? '') : null,
-          language: iLang >= 0 ? stripMarkup(row[iLang] ?? '') : '',
+          language: iLang >= 0 ? normalizeLanguage(row[iLang] ?? '') : '',
           film: '', year: '', singer: '',
           source: SOURCE(entry[0]),
           provenance: 'composer-list',
@@ -562,14 +592,14 @@ async function buildSongs(index) {
         push({
           title,
           kind: 'film',
-          composer: iComposer >= 0 ? stripMarkup(row[iComposer] ?? '') : '',
+          composer: iComposer >= 0 ? cleanPerson(row[iComposer] ?? '') : '',
           raga: stripMarkup(row[iRaga] ?? '').split('·')[0].trim(),
           ragaId: index.resolveCell(row[iRaga] ?? ''),
           tala: '', talaId: null,
-          language: iLang >= 0 ? stripMarkup(row[iLang] ?? '') : '',
-          film: iFilm >= 0 ? stripMarkup(row[iFilm] ?? '') : '',
+          language: iLang >= 0 ? normalizeLanguage(row[iLang] ?? '') : '',
+          film: iFilm >= 0 ? cleanFilm(row[iFilm] ?? '') : '',
           year: iFilm >= 0 ? (stripMarkup(row[iFilm] ?? '').match(/\b(19|20)\d{2}\b/)?.[0] ?? '') : '',
-          singer: iSinger >= 0 ? stripMarkup(row[iSinger] ?? '') : '',
+          singer: iSinger >= 0 ? cleanPerson(row[iSinger] ?? '') : '',
           source: SOURCE(filmEntry[0]),
           provenance: 'film-list',
         });

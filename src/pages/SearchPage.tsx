@@ -6,6 +6,7 @@ import { RagaCard, SectionHead, SongRow, SwaraStrip } from '../components/ui';
 import { Search as SearchIcon } from '../components/icons';
 
 const SUGGESTIONS = ['Vatapi Ganapatim', 'Mohanam', 'Tyagaraja', 'Adi', 'Kalyani', 'Hamsadhwani', 'Misra Chapu', 'Ilaiyaraaja'];
+const LANGUAGES = ['Tamil', 'Telugu', 'Kannada', 'Malayalam', 'Sanskrit', 'Hindi'];
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams();
@@ -24,8 +25,19 @@ export default function SearchPage() {
   }, [debounced]);
 
   const results = useAsync(() => api.search(submitted), [submitted]);
+  const language = params.get('language') ?? '';
+  const languageSongs = useAsync(
+    () => (language ? api.songs({ language, limit: 60 }) : Promise.resolve({ total: 0, items: [] })),
+    [language],
+  );
+  const pickLanguage = (lang: string) => {
+    const next: Record<string, string> = {};
+    if (submitted) next.q = submitted;
+    if (lang !== language) next.language = lang;
+    setParams(next, { replace: true });
+  };
   const data = results.data;
-  const empty = data && !data.ragas.length && !data.talas.length && !data.songs.length;
+  const empty = data && !data.ragas.length && !data.talas.length && !data.songs.length && !language;
 
   return (
     <div className="container section">
@@ -47,12 +59,50 @@ export default function SearchPage() {
             <button key={s} type="button" className="pill" onClick={() => setQuery(s)}>{s}</button>
           ))}
         </div>
+        <div className="row gap-8 wrap" style={{ alignItems: 'center' }}>
+          <span className="tiny muted" style={{ letterSpacing: '0.12em', textTransform: 'uppercase' }}>By language</span>
+          {LANGUAGES.map((lang) => (
+            <button
+              key={lang}
+              type="button"
+              className={`pill ${language === lang ? 'active' : ''}`}
+              onClick={() => pickLanguage(lang)}
+              style={{ padding: '5px 12px', fontSize: 12.5 }}
+            >
+              {lang}
+            </button>
+          ))}
+        </div>
       </div>
 
       {results.loading && <div className="stack gap-8">{[0, 1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 54 }} />)}</div>}
 
       {!results.loading && !submitted && (
         <p className="muted">Start typing — results update as you go.</p>
+      )}
+
+      {language && (
+        <section style={{ marginBottom: 34 }}>
+          <SectionHead
+            eyebrow={`${languageSongs.data?.total ?? 0} songs in the library`}
+            title={`${language} songs`}
+            action={<button type="button" className="btn btn-ghost btn-sm" onClick={() => pickLanguage(language)}>Clear</button>}
+          />
+          {languageSongs.loading && <div className="stack gap-8">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 48 }} />)}</div>}
+          {!languageSongs.loading && (languageSongs.data?.items.length ?? 0) > 0 && (
+            <div className="card card-pad" style={{ paddingTop: 4, paddingBottom: 4 }}>
+              <div className="list">
+                {languageSongs.data!.items.map((song) => <SongRow key={song.id} song={song} />)}
+              </div>
+            </div>
+          )}
+          {!languageSongs.loading && (languageSongs.data?.items.length ?? 0) === 0 && (
+            <div className="empty">
+              <div style={{ fontFamily: 'var(--font-display)', fontSize: 18, marginBottom: 6 }}>No {language} songs recorded yet</div>
+              <p className="small muted" style={{ margin: 0 }}>The library only lists a language where the source table gives one.</p>
+            </div>
+          )}
+        </section>
       )}
 
       {empty && (

@@ -189,6 +189,7 @@ app.get('/api/songs', (req, res) => {
   if (req.query.tala) { where.push('s.tala_id = ?'); params.push(String(req.query.tala)); }
   if (req.query.kind) { where.push('s.kind = ?'); params.push(String(req.query.kind)); }
   if (req.query.composer) { where.push('s.composer = ?'); params.push(String(req.query.composer)); }
+  if (req.query.language) { where.push('s.language LIKE ?'); params.push(`%${String(req.query.language)}%`); }
 
   const clause = where.length ? `WHERE ${where.join(' AND ')}` : '';
   const total = db.prepare(`SELECT COUNT(*) AS n FROM songs s LEFT JOIN ragas r ON r.id = s.raga_id ${clause}`).get(...params).n;
