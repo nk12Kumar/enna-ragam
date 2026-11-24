@@ -100,6 +100,15 @@ test('languages and composers are normalised', () => {
   assert.ok(songs.some((s) => s.language === 'Malayalam'));
 });
 
+test('transliteration aliases make search work', () => {
+  const byId = Object.fromEntries(ragas.map((r) => [r.id, r]));
+  const has = (id, alias) => (byId[id].aliases || []).some((a) => a.toLowerCase() === alias.toLowerCase());
+  assert.ok(has('hanumatodi', 'Thodi'), 'Thodi should find Hanumatodi');
+  assert.ok(has('hanumatodi', 'Todi'));
+  assert.ok(has('hamsadhwani', 'Hamsadhvani'));
+  assert.ok(has('shankarabharanam', 'Sankarabharanam'));
+});
+
 test('Tamil classical repertoire is present', () => {
   const tamilClassical = songs.filter((s) => s.language === 'Tamil' && s.kind === 'classical');
   assert.ok(tamilClassical.length >= 80, `expected a Tamil classical catalogue, got ${tamilClassical.length}`);

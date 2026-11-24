@@ -584,7 +584,7 @@ function makeRagaIndex(ragas) {
     }
     return resolve(raw);
   };
-  return { resolve, resolveCell };
+  return { resolve, resolveCell, aliasMap: aliases };
 }
 
 /* -------------------------------------------------------------------- songs */
@@ -800,6 +800,30 @@ summary.push(`detail pages resolved: ${resolved}/${wanted}`);
 
 const ragaList = [...ragas.values()];
 const index = makeRagaIndex(ragaList);
+
+// Search must survive transliteration: people type Thodi, Hamsadhvani, Sankarabharanam.
+// Store those spellings as aliases so the API's LIKE search finds them.
+function spellingVariants(name) {
+  const base = String(name);
+  const out = new Set();
+  const swap = (from, to) => base.split(from).join(to).split(from.toUpperCase()).join(to);
+  out.add(base);
+  // One rule at a time, in the direction people usually type.
+  for (const [a, b] of [['w', 'v'], ['v', 'w'], ['th', 't'], ['dh', 'd'], ['sh', 's'], ['bh', 'b'], ['ph', 'p'], ['ch', 'c']]) {
+    out.add(swap(a, b));
+  }
+  out.add(base.replace(/aa/g, 'a').replace(/AA/g, 'A'));
+  out.add(base.replace(/ee/g, 'i').replace(/EE/g, 'I'));
+  out.add(base.replace(/oo/g, 'u').replace(/OO/g, 'U'));
+  return [...out].filter((v) => v && v !== base);
+}
+for (const raga of ragaList) {
+  const extra = [
+    ...(index.aliasMap[raga.id] ?? []),
+    ...spellingVariants(raga.name),
+  ].map((a) => a.trim()).filter((a) => a.length > 2 && a.toLowerCase() !== raga.name.toLowerCase());
+  raga.aliases = [...new Set([...(raga.aliases ?? []), ...extra])].slice(0, 14);
+}
 const talas = buildTalas();
 const songs = await buildSongs(index);
 for (const s of detailSongs) {
