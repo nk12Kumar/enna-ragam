@@ -6,7 +6,7 @@
   "description": "Enna Ragam? — hear the music, discover the raga. Carnatic music discovery PWA.",
   "license": "MIT",
   "engines": {
-    "node": ">=22.5"
+    "node": ">=22.13"
   },
   "scripts": {
     "dev": "node server/dev.mjs",
@@ -18,8 +18,8 @@
     "data": "node tools/build-data.mjs",
     "seed": "node server/seed.mjs",
     "icons": "node tools/make-icons.mjs",
-    "test": "node --test tests/",
-    "test:api": "node tests/api.test.mjs"
+    "test": "node --test tests/theory.test.mjs tests/data.test.mjs",
+    "test:api": "node --test tests/api.test.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",
