@@ -61,9 +61,9 @@ Development: `npm run dev` starts the API on 5181 and Vite on 5180 with a proxy.
 
 - `data/ragas.json` — 72 melakarta with their scales, ~900 janya ragas from the janya table, plus detail pages for the popular ragas (intro text, time of day, vadi/samvadi, thaat).
 - `data/talas.json` — the 35 sapta-tala combinations derived arithmetically from angas (laghu = jati, drutam = 2, anudrutam = 1), plus Misra Chapu and Khanda Chapu.
-- `data/songs.json` — composer composition lists (Tyagaraja, Dikshitar, Syama Sastri, Swathi Thirunal, Purandara Dasa), the film-songs-by-raga table, and film tables on individual raga pages.
+- `data/songs.json` — composer composition lists (Tyagaraja, Dikshitar, Syama Sastri, Swathi Thirunal, Papanasam Sivan, Koteeswara Iyer, Gopalakrishna Bharati), the film-songs-by-raga table, and film tables on individual raga pages.
 
-Song languages come from the source tables and are never inferred: Tamil (451), Telugu (368), Kannada (41), Malayalam (16), Sanskrit (33), plus the Hindi film catalogue (608) that the same by-raga table covers. A few rows name two languages (the Telugu/Tamil versions of one film). 865 rows have no language recorded in their source and stay blank rather than being guessed. Search by language from the search page.
+Song languages come from the source tables and are never inferred: Tamil (538), Telugu (368), Kannada (41), Malayalam (16), Sanskrit (33), plus the Hindi film catalogue (608) that the same by-raga table covers. A few rows name two languages (the Telugu/Tamil versions of one film). 980 rows have no language recorded in their source and stay blank rather than being guessed — Papanasam Sivan's 127 kritis are the biggest such group, because his list only names a language on a handful of rows. Search by language from the search page.
 
 Every record keeps `source` (the article URL). No raga, tala or composer is inferred from a song's title.
 

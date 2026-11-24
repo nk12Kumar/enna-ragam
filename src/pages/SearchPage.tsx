@@ -26,14 +26,22 @@ export default function SearchPage() {
 
   const results = useAsync(() => api.search(submitted), [submitted]);
   const language = params.get('language') ?? '';
+  const kind = params.get('kind') ?? '';
   const languageSongs = useAsync(
-    () => (language ? api.songs({ language, limit: 60 }) : Promise.resolve({ total: 0, items: [] })),
-    [language],
+    () => (language ? api.songs({ language, kind: kind || undefined, limit: 60 }) : Promise.resolve({ total: 0, items: [] })),
+    [language, kind],
   );
   const pickLanguage = (lang: string) => {
     const next: Record<string, string> = {};
     if (submitted) next.q = submitted;
     if (lang !== language) next.language = lang;
+    setParams(next, { replace: true });
+  };
+  const pickKind = (k: string) => {
+    const next: Record<string, string> = {};
+    if (submitted) next.q = submitted;
+    if (language) next.language = language;
+    if (k) next.kind = k;
     setParams(next, { replace: true });
   };
   const data = results.data;
@@ -88,6 +96,11 @@ export default function SearchPage() {
             title={`${language} songs`}
             action={<button type="button" className="btn btn-ghost btn-sm" onClick={() => pickLanguage(language)}>Clear</button>}
           />
+          <div className="pills" style={{ marginBottom: 14 }}>
+            <button type="button" className={`pill ${kind === '' ? 'active' : ''}`} onClick={() => pickKind('')}>Everything</button>
+            <button type="button" className={`pill ${kind === 'classical' ? 'active' : ''}`} onClick={() => pickKind('classical')}>Kritis &amp; compositions</button>
+            <button type="button" className={`pill ${kind === 'film' ? 'active' : ''}`} onClick={() => pickKind('film')}>Film songs</button>
+          </div>
           {languageSongs.loading && <div className="stack gap-8">{[0, 1, 2].map((i) => <div key={i} className="skeleton" style={{ height: 48 }} />)}</div>}
           {!languageSongs.loading && (languageSongs.data?.items.length ?? 0) > 0 && (
             <div className="card card-pad" style={{ paddingTop: 4, paddingBottom: 4 }}>

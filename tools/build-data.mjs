@@ -317,25 +317,42 @@ function buildTalas() {
 }
 
 function normalizeTalaName(raw) {
-  const t = stripMarkup(raw).toLowerCase().replace(/[^a-z]/g, '');
+  // Source tables spell talas as freely as they spell ragas: Aadi, Aadhi, Misrachaapu, Rupakam.
+  const t = stripMarkup(raw).toLowerCase().replace(/[^a-z]/g, '')
+    .replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u')
+    .replace(/th/g, 't').replace(/dh/g, 'd').replace(/sh/g, 's')
+    .replace(/([aiu])\1/g, '$1');
   if (!t) return null;
   if (/^a?di/.test(t)) return 'chatusra-triputa';
-  if (/^rupak/.test(t)) return 'chatusra-rupaka';
-  if (/^(mchapu|mishrachapu|misrachapu|mishrachaapu)/.test(t)) return 'misra-chapu';
-  if (/^(kchapu|khandachapu)/.test(t)) return 'khanda-chapu';
-  if (/^(tchapu|tisrachapu|trisrachapu)/.test(t)) return null;
-  if (/^(chathushraeka|chatusraeka|catusraeka|chatushraeka|ceka)$/.test(t)) return 'chatusra-eka';
-  if (/^(tisraeka|trisraeka)$/.test(t)) return 'tisra-eka';
+  if (t.includes('rupak')) return 'chatusra-rupaka';
+  if (t.includes('capu')) {
+    if (t.startsWith('mis') || t.startsWith('m')) return 'misra-chapu';
+    if (t.startsWith('khan') || t.startsWith('k')) return 'khanda-chapu';
+    return null; // tisra chapu is not modelled
+  }
+  if (/^c?atusraeka$|^c?atushraeka$|^ceka$|^eka$|^ekatala$/.test(t)) return 'chatusra-eka';
+  if (/^(tis|tris)raeka$/.test(t)) return 'tisra-eka';
   if (/^khandaeka$/.test(t)) return 'khanda-eka';
-  if (/^misraeka$/.test(t)) return 'misra-eka';
-  if (/^(chatusratriputa|chathushratriputa|chatushratriputa)$/.test(t)) return 'chatusra-triputa';
-  if (/^(trisratriputa|tisratriputa)$/.test(t)) return 'tisra-triputa';
-  if (/^khandatriputa$/.test(t)) return 'khanda-triputa';
-  if (/^misratriputa$/.test(t)) return 'misra-triputa';
-  if (/^(khandata|khandaata)$/.test(t)) return 'khanda-ata';
-  if (/^(trisrata|tisrata)$/.test(t)) return 'tisra-ata';
-  if (/^(chatusrata|chatushrata)$/.test(t)) return 'chatusra-ata';
-  if (/^(ekatala|eka)$/.test(t)) return 'chatusra-eka';
+  if (/^(mis|mish)raeka$/.test(t)) return 'misra-eka';
+  if (t.includes('triputa')) {
+    if (t.startsWith('khan')) return 'khanda-triputa';
+    if (t.startsWith('mis')) return 'misra-triputa';
+    if (t.startsWith('tis') || t.startsWith('tris')) return 'tisra-triputa';
+    return 'chatusra-triputa';
+  }
+  if (t.includes('ata') || t.includes('adta')) {
+    if (t.startsWith('khan')) return 'khanda-ata';
+    if (t.startsWith('tis') || t.startsWith('tris')) return 'tisra-ata';
+    return 'chatusra-ata';
+  }
+  if (t.includes('jampa') || t.includes('jhampa')) {
+    if (t.startsWith('mis') || t.startsWith('m')) return 'misra-jampa';
+    if (t.startsWith('khan') || t.startsWith('k')) return 'khanda-jampa';
+    if (t.startsWith('tis') || t.startsWith('tris')) return 'tisra-jampa';
+    return 'chatusra-jampa';
+  }
+  if (t.includes('dhruva') || t.includes('druva')) return 'chatusra-dhruva';
+  if (t.includes('matya')) return 'chatusra-matya';
   return null;
 }
 
@@ -503,9 +520,22 @@ function editDistance(a, b) {
 
 function makeRagaIndex(ragas) {
   const byKey = new Map();
+  const byFold = new Map();
+  // Transliteration folding: Kanakaangi / Kanakangi, Taanaaroopi / Tanarupi, kaapi / Kapi.
+  const fold = (s) => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[āàáâ]/g, 'a').replace(/[īìíî]/g, 'i').replace(/[ūùúû]/g, 'u')
+    .replace(/[ēèéê]/g, 'e').replace(/[ōòóô]/g, 'o')
+    .replace(/chh?/g, 'c').replace(/sh/g, 's').replace(/th/g, 't')
+    .replace(/bh/g, 'b').replace(/dh/g, 'd').replace(/gh/g, 'g').replace(/ph/g, 'p')
+    .replace(/w/g, 'v').replace(/z/g, 'j')
+    .replace(/aa/g, 'a').replace(/ee/g, 'i').replace(/oo/g, 'u')
+    .replace(/([aiu])[aiu]/g, '$1')
+    .replace(/[^a-z]/g, '');
   const add = (raw, id) => {
     const k = slug(raw);
     if (k && !byKey.has(k)) byKey.set(k, id);
+    const f = fold(raw);
+    if (f && !byFold.has(f)) byFold.set(f, id);
   };
   ragas.forEach((r) => {
     add(r.name, r.id);
@@ -530,6 +560,8 @@ function makeRagaIndex(ragas) {
     const key = slug(text.split(/[\/,·]/)[0]);
     if (!key) return null;
     if (byKey.has(key)) return byKey.get(key);
+    const folded = fold(key);
+    if (folded && byFold.has(folded)) return byFold.get(folded);
     const QUALIFIERS = /^(hindustani|carnatic|raga|ragam|melakarta|mela)$/;
     for (const [k, id] of byKey) {
       if (k === key) return id;
@@ -557,11 +589,15 @@ function makeRagaIndex(ragas) {
 
 /* -------------------------------------------------------------------- songs */
 const COMPOSER_PAGES = [
-  { article: 'List of compositions by Tyagaraja', composer: 'Tyagaraja' },
-  { article: 'List of compositions by Muthuswami Dikshitar', composer: 'Muthuswami Dikshitar' },
-  { article: 'List of compositions by Syama Sastri', composer: 'Syama Sastri' },
-  { article: 'List of compositions by Swathi Thirunal', composer: 'Swathi Thirunal' },
-  { article: 'List of compositions by Purandara Dasa', composer: 'Purandara Dasa' },
+  { article: 'List of compositions by Tyagaraja', composer: 'Tyagaraja', search: 'Tyagaraja list of compositions Carnatic' },
+  { article: 'List of compositions by Muthuswami Dikshitar', composer: 'Muthuswami Dikshitar', search: 'Muthuswami Dikshitar list of compositions Carnatic' },
+  { article: 'List of compositions by Syama Sastri', composer: 'Syama Sastri', search: 'Syama Sastri compositions Carnatic' },
+  { article: 'List of compositions by Swathi Thirunal', composer: 'Swathi Thirunal', search: 'Swathi Thirunal compositions Carnatic' },
+  { article: 'List of compositions by Purandara Dasa', composer: 'Purandara Dasa', search: 'Purandara Dasa compositions Carnatic' },
+  // Tamil composers: the older repertoire (18th–early 20th century).
+  { article: 'Papanasam Sivan', composer: 'Papanasam Sivan', search: 'Papanasam Sivan compositions Tamil' },
+  { article: 'Koteeswara Iyer', composer: 'Koteeswara Iyer', search: 'Koteeswara Iyer compositions', language: 'Tamil' },
+  { article: 'Gopalakrishna Bharati', composer: 'Gopalakrishna Bharati', search: 'Gopalakrishna Bharati compositions' },
 ];
 
 async function buildSongs(index) {
@@ -581,20 +617,22 @@ async function buildSongs(index) {
   for (const page of COMPOSER_PAGES) {
     let entry = findPage(page.article);
     if (!entry) {
-      const alt = await searchTitle(`${page.composer} list of compositions Carnatic`);
+      const alt = await searchTitle(page.search ?? `${page.composer} list of compositions Carnatic`);
       if (alt) {
         const extra = await fetchMany([alt]);
         entry = [...extra.pages.entries()][0];
       }
     }
-    if (!entry) continue;
+    if (!entry) { console.log(`  · no composition table found for ${page.composer}`); continue; }
+    let tablesUsed = 0;
     for (const table of parseTables(entry[1])) {
       const headers = table.rows[0].map((h) => stripMarkup(h).toLowerCase());
-      const iTitle = col(headers, [/composition/, /^kriti/, /^song$/, /kṛti/]);
-      const iRaga = col(headers, [/^raga$/, /rāga/]);
+      const iTitle = col(headers, [/composition/, /^kriti/, /^song$/, /^name$/, /kṛti/]);
+      const iRaga = col(headers, [/^raga$/, /^rāga$/, /^ragam$/, /raga/, /rāga/]);
       if (iTitle < 0 || iRaga < 0) continue;
-      const iTala = col(headers, [/^tala$/, /tāḷa/, /^tāla$/]);
+      const iTala = col(headers, [/^tala$/, /^tāḷa$/, /^tāla$/, /^talam$/, /tala/]);
       const iLang = col(headers, [/language/]);
+      tablesUsed++;
       for (const row of table.rows.slice(1)) {
         const title = stripMarkup(row[iTitle] ?? '').split('·')[0].replace(/"/g, '').trim();
         if (!title) continue;
@@ -603,17 +641,18 @@ async function buildSongs(index) {
           title,
           kind: 'classical',
           composer: page.composer,
-          raga: ragaRaw,
+          raga: ragaRaw === ragaRaw.toLowerCase() ? ragaRaw.replace(/\b[a-z]/g, (c) => c.toUpperCase()) : ragaRaw,
           ragaId: index.resolveCell(row[iRaga] ?? ''),
           tala: iTala >= 0 ? stripMarkup(row[iTala] ?? '') : '',
           talaId: iTala >= 0 ? normalizeTalaName(row[iTala] ?? '') : null,
-          language: iLang >= 0 ? normalizeLanguage(row[iLang] ?? '') : '',
+          language: iLang >= 0 ? normalizeLanguage(row[iLang] ?? '') : (page.language ?? ''),
           film: '', year: '', singer: '',
           source: SOURCE(entry[0]),
           provenance: 'composer-list',
         });
       }
     }
+    if (tablesUsed === 0) console.log(`  · ${page.composer}: no composition table matched`);
   }
 
   const filmEntry = findPage(FILM_LIST) ?? [...pages.entries()].find(([t]) => /film songs based on ragas/i.test(t));

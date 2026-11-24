@@ -100,6 +100,17 @@ test('languages and composers are normalised', () => {
   assert.ok(songs.some((s) => s.language === 'Malayalam'));
 });
 
+test('Tamil classical repertoire is present', () => {
+  const tamilClassical = songs.filter((s) => s.language === 'Tamil' && s.kind === 'classical');
+  assert.ok(tamilClassical.length >= 80, `expected a Tamil classical catalogue, got ${tamilClassical.length}`);
+  const koteeswara = songs.filter((s) => s.composer === 'Koteeswara Iyer');
+  assert.equal(koteeswara.length, 72, 'one kriti per melakarta');
+  assert.ok(koteeswara.filter((s) => s.ragaId).length >= 60, 'melakarta kritis link to their raga');
+  assert.ok(songs.some((s) => s.composer === 'Papanasam Sivan'));
+  assert.ok(songs.some((s) => s.composer === 'Gopalakrishna Bharati'));
+  for (const song of tamilClassical) assert.match(song.source, /^https:\/\/en\.wikipedia\.org\//);
+});
+
 test('spot checks against well documented ragas', () => {  const byId = Object.fromEntries(ragas.map((r) => [r.id, r]));
   assert.deepEqual(byId['kalyani'].arohana, [0, 2, 4, 6, 7, 9, 11]);
   assert.deepEqual(byId['mohanam'].arohana, [0, 2, 4, 7, 9]);
