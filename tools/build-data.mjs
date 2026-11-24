@@ -124,15 +124,53 @@ function parseTables(wt) {
     }
     if (cells.length) rows.push(cells);
 
-    const grid = rows.map((row) => row.map((raw) => {
-      let r = raw;
-      const attr = r.match(/^\s*(?:[a-z-]+="[^"]*"\s*)+/i) || r.match(/^\s*(?:[a-z-]+=(?:[^\s|]+)\s*)+/i);
-      if (attr) r = r.slice(attr[0].length);
-      return clean(r);
-    })).filter((row) => row.some((c) => clean(stripMarkup(c))));
+    const grid = expandRowspans(rows
+      .map((row) => row.map((raw) => {
+        const spanMatch = raw.match(/rowspan\s*=\s*"?(\d+)"?/i);
+        const rowspan = spanMatch ? Math.min(Number(spanMatch[1]), 20) : 1;
+        const attr = raw.match(/^\s*(?:[a-z-]+="[^"]*"\s*)+/i) || raw.match(/^\s*(?:[a-z-]+=(?:[^\s|]+)\s*)+/i);
+        const text = clean(attr ? raw.slice(attr[0].length) : raw);
+        return { text, rowspan };
+      })))
+      .filter((row) => row.some((c) => clean(stripMarkup(c))));
     if (grid.length >= 2) tables.push({ heading, rows: grid });
   }
   return tables;
+}
+
+// Wiki tables hide repeated values behind rowspan; without expanding them every later
+// cell in the row shifts one column left (composer lands in the singer column, etc.).
+function expandRowspans(rows) {
+  const carry = []; // per column: { text, remaining }
+  return rows.map((row) => {
+    const out = [];
+    const queue = [...row];
+    let ci = 0;
+    while (queue.length || carry.some((c) => c && c.remaining > 0)) {
+      if (carry[ci] && carry[ci].remaining > 0) {
+        out.push(carry[ci].text);
+        carry[ci].remaining--;
+        ci++;
+        if (ci > 40) break;
+        continue;
+      }
+      const cell = queue.shift();
+      if (!cell) {
+        // no cell for this column and nothing carried: stop filling
+        if (!carry.slice(ci).some((c) => c && c.remaining > 0)) break;
+        out.push('');
+        ci++;
+        if (ci > 40) break;
+        continue;
+      }
+      out.push(cell.text);
+      if (cell.rowspan > 1) carry[ci] = { text: cell.text, remaining: cell.rowspan - 1 };
+      else delete carry[ci];
+      ci++;
+      if (ci > 40) break;
+    }
+    return out;
+  });
 }
 
 const col = (headers, patterns) => {
@@ -167,6 +205,10 @@ function cleanFilm(raw) {
   return stripMarkup(raw)
     .replace(/^\|+\s*/, '')
     .replace(/\s*\((?:film|Tamil film|Telugu film|Hindi film|Kannada film|Malayalam film|\d{4} film)\)\s*$/i, '')
+    // rows that pack two language versions together: "MissammaTelugu /MissiammaTamil"
+    .replace(/([a-z])(Tamil|Telugu|Hindi|Kannada|Malayalam)\b/g, '$1 · $2')
+    .replace(/"/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -554,7 +596,7 @@ async function buildSongs(index) {
       const iTala = col(headers, [/^tala$/, /tāḷa/, /^tāla$/]);
       const iLang = col(headers, [/language/]);
       for (const row of table.rows.slice(1)) {
-        const title = stripMarkup(row[iTitle] ?? '').split('·')[0].trim();
+        const title = stripMarkup(row[iTitle] ?? '').split('·')[0].replace(/"/g, '').trim();
         if (!title) continue;
         const ragaRaw = stripMarkup(row[iRaga] ?? '');
         push({
