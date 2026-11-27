@@ -58,6 +58,10 @@ const serverApi = {
   search: (q: string) => request<{ query: string; ragas: Raga[]; talas: Tala[]; songs: Song[]; composers: { composer: string; n: number }[] }>(`/search?q=${encodeURIComponent(q)}`),
   recognize: (blob: Blob) => request<RecognitionResult>('/recognize', { method: 'POST', body: blob, headers: { 'content-type': blob.type || 'audio/webm' } }),
   recognizeSample: () => request<RecognitionResult>('/recognize/sample', { method: 'POST' }),
+  saveRecognitionToken: (token: string) => request<{ ok: boolean; recognition: { configured: boolean; tokenHint?: string; note?: string; provider?: string } }>(
+    '/config/recognition',
+    { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token }) },
+  ),
   history: () => request<{ items: Identification[] }>('/history'),
   saveIdentification: (payload: Record<string, unknown>) => request<{ id: number }>('/history', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) }),
   clearHistory: () => request<{ ok: boolean }>('/history', { method: 'DELETE' }),
@@ -178,6 +182,7 @@ const staticApi: typeof serverApi = {
   },
   recognize: async () => ({ ok: false, code: 'STATIC_MODE', message: 'Live microphone recognition runs on the self-hosted backend. Explore search, ragas and talas here, or run the server locally.' }),
   recognizeSample: async () => ({ ok: false, code: 'STATIC_MODE', message: 'The recognition sample needs the self-hosted backend.' }),
+  saveRecognitionToken: async () => ({ ok: false, recognition: { configured: false } }),
   history: async () => ({ items: localHistory() }),
   saveIdentification: async (payload) => {
     const items = localHistory();

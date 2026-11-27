@@ -13,6 +13,9 @@ export default function Settings() {
   const health = useAsync(() => api.health(), []);
   const [installEvent, setInstallEvent] = useState<InstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
+  const [token, setToken] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [saveNote, setSaveNote] = useState<string | null>(null);
 
   useEffect(() => {
     const handler = (e: Event) => { e.preventDefault(); setInstallEvent(e as InstallPromptEvent); };
@@ -21,7 +24,22 @@ export default function Settings() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  const recognition = health.data?.recognition;
+  const recognition = health.data?.recognition as { configured: boolean; provider?: string; note?: string; tokenHint?: string } | undefined;
+
+  const saveToken = async (value: string) => {
+    setSaving(true);
+    setSaveNote(null);
+    try {
+      const res = await api.saveRecognitionToken(value);
+      setSaveNote(res.recognition?.configured ? 'Key saved. Press Listen to try it.' : 'Key cleared.');
+      setToken('');
+      health.reload();
+    } catch (err) {
+      setSaveNote(err instanceof Error ? err.message : 'Could not save the key.');
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <div className="container section" style={{ maxWidth: 860 }}>
@@ -52,14 +70,47 @@ export default function Settings() {
           {IS_STATIC && (
             <div className="notice" style={{ marginTop: 12 }}>
               This is the static edition hosted on GitHub Pages. Search and reference data work; live recognition needs the
-              self-hosted API with an AudD token.
+              self-hosted app or the desktop build.
             </div>
+          )}
+          {!IS_STATIC && (
+            <form
+              className="stack gap-8"
+              style={{ marginTop: 14 }}
+              onSubmit={(e) => { e.preventDefault(); if (token.trim()) saveToken(token.trim()); }}
+            >
+              <label className="tiny muted" htmlFor="audd-token">Your AudD key {recognition?.tokenHint ? `(saved: ${recognition.tokenHint})` : ''}</label>
+              <div className="row gap-8 wrap">
+                <div className="field" style={{ flex: 1, minWidth: 220 }}>
+                  <input
+                    id="audd-token"
+                    type="password"
+                    value={token}
+                    onChange={(e) => setToken(e.target.value)}
+                    placeholder="Paste the key from your AudD dashboard"
+                    autoComplete="off"
+                  />
+                </div>
+                <button type="submit" className="btn btn-primary btn-sm" disabled={saving || !token.trim()}>
+                  {saving ? 'Saving…' : 'Save key'}
+                </button>
+                {recognition?.configured && (
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => saveToken('')} disabled={saving}>
+                    Remove
+                  </button>
+                )}
+              </div>
+              {saveNote && <div className="tiny" style={{ color: 'var(--ok)' }}>{saveNote}</div>}
+              <div className="tiny muted">
+                Stored in the app's data folder on this machine, never in the page. Free keys: 300 requests, no card.
+              </div>
+            </form>
           )}
           <div className="row gap-12 wrap" style={{ marginTop: 14 }}>
             <a className="btn btn-ghost btn-sm" href="https://dashboard.audd.io/" target="_blank" rel="noreferrer">
               <External size={14} /> AudD dashboard
             </a>
-            <span className="tiny muted">Set <code>AUDD_TOKEN</code> in the server environment to enable microphone recognition.</span>
+            <span className="tiny muted">A self-hosted server can also read the key from <code>AUDD_TOKEN</code> in its environment.</span>
           </div>
         </div>
 

@@ -130,7 +130,15 @@ docker run -p 5181:5181 -e AUDD_TOKEN=... -v enna-data:/app/data enna-ragam
 
 **Static edition (GitHub Pages)** — `npm run build:static` produces `dist-static/`: the full app with bundled library data and localStorage for history/favourites. Search, both explorers and the analysis pages work; live recognition reports that it needs the self-hosted API.
 
-**Install as an app** — the PWA installs from Chrome/Edge on desktop, and on iPhone/iPad via Share → Add to Home Screen.
+**Windows desktop (portable, no install)**
+
+```bash
+npm run desktop:build     # -> release/Enna-Ragam-0.1.0-portable.exe
+```
+
+Double-click the exe. It starts a private API on `127.0.0.1` inside the app, keeps the library and your history in `enna-ragam-data` beside the exe (so it runs from a USB stick), and takes the recognition key in **Settings → Recognition provider** — no environment variables, no terminal. `npm run desktop` runs the same shell against the source tree; `npm run desktop:smoke` boots it headlessly and prints the API health as JSON.
+
+**Install as a PWA** — installs from Chrome/Edge on desktop, and on iPhone/iPad via Share → Add to Home Screen.
 
 ## Roadmap
 

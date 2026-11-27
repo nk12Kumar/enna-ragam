@@ -143,3 +143,28 @@ test('unknown routes and ids return clean 404s', async () => {
   assert.equal((await fetch(`${BASE}/ragas/not-a-raga`)).status, 404);
   assert.equal((await fetch(`${BASE}/nope`)).status, 404);
 });
+
+test('the recognition key can be stored and cleared without ever being echoed', async () => {
+  const post = (token) => fetch(`${BASE}/config/recognition`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ token }),
+  });
+
+  const saved = await post('abcd1234efgh5678');
+  const savedBody = await saved.json();
+  assert.equal(saved.status, 200);
+  assert.equal(savedBody.recognition.configured, true);
+  assert.ok(!JSON.stringify(savedBody).includes('abcd1234efgh5678'), 'token must not be returned');
+
+  const health = await get('/health');
+  assert.equal(health.body.recognition.configured, true);
+  assert.ok(!JSON.stringify(health.body).includes('abcd1234efgh5678'));
+
+  const bad = await post('not a valid token!!');
+  assert.equal(bad.status, 400, 'shape check rejects junk');
+
+  await post('');
+  const cleared = await get('/health');
+  assert.equal(cleared.body.recognition.configured, false);
+});

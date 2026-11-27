@@ -3,8 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Enna Ragam? — hear the music, discover the raga. Carnatic music discovery PWA.",
+  "description": "Enna Ragam? — hear the music, discover the raga. Carnatic music discovery PWA and desktop app.",
   "license": "MIT",
+  "author": "Neeraj Kumar N",
+  "main": "electron/main.cjs",
   "engines": {
     "node": ">=22.13"
   },
@@ -18,6 +20,9 @@
     "data": "node tools/build-data.mjs",
     "seed": "node server/seed.mjs",
     "icons": "node tools/make-icons.mjs",
+    "desktop": "electron .",
+    "desktop:smoke": "node tools/desktop-smoke.mjs",
+    "desktop:build": "vite build && electron-builder --win portable",
     "test": "node --test tests/theory.test.mjs tests/data.test.mjs",
     "test:api": "node --test tests/api.test.mjs"
   },
@@ -33,8 +38,39 @@
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.4.0",
     "cheerio": "^1.0.0",
+    "electron": "^45.5.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^5.8.0",
     "vite": "^6.3.0",
     "vite-plugin-pwa": "^0.21.1"
+  },
+  "build": {
+    "appId": "io.github.nk12kumar.ennaragam",
+    "productName": "Enna Ragam",
+    "asar": false,
+    "files": [
+      "electron/**/*",
+      "server/**/*",
+      "dist/**/*",
+      "data/*.json",
+      "build/icon.png",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.png"
+    },
+    "portable": {
+      "artifactName": "Enna-Ragam-${version}-portable.exe"
+    }
   }
 }

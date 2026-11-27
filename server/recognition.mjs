@@ -1,20 +1,23 @@
 // Song recognition adapter. AudD is the default provider: one REST call, no SDK.
 // Everything here degrades honestly — no token means no recognition, never a fake match.
 import { db, titleKey } from './db.mjs';
+import { recognitionToken, maskToken } from './config.mjs';
 
 const AUDD_URL = 'https://api.audd.io/';
 const AUDD_DEMO_TOKEN = 'test';
 export const AUDD_SAMPLE_URL = 'https://audd.tech/example.mp3';
 
 export function providerStatus() {
+  const token = recognitionToken();
   return {
     provider: 'AudD',
-    configured: Boolean(process.env.AUDD_TOKEN),
+    configured: Boolean(token),
+    tokenHint: maskToken(token),
     sampleAvailable: true,
     docs: 'https://docs.audd.io/',
-    note: process.env.AUDD_TOKEN
+    note: token
       ? 'AudD is configured for live microphone recognition.'
-      : 'Add AUDD_TOKEN to .env to enable live microphone recognition. The demo sample works without a token.',
+      : 'Add your AudD key in Settings to enable live microphone recognition. The demo sample works without one.',
   };
 }
 
@@ -135,7 +138,7 @@ export function enrich({ title, artist }) {
 }
 
 export async function recognizeClip({ buffer, mime }) {
-  const token = process.env.AUDD_TOKEN;
+  const token = recognitionToken();
   if (!token) {
     return { ok: false, code: 'PROVIDER_NOT_CONFIGURED', ...providerStatus() };
   }

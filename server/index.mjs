@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import { db, json as parseJson } from './db.mjs';
 import './seed.mjs';
 import { providerStatus, recognizeClip, recognizeSample } from './recognition.mjs';
+import { writeConfig, recognitionToken } from './config.mjs';
 
 const app = express();
 const PORT = Number(process.env.PORT || 5181);
@@ -105,6 +106,20 @@ app.get('/api/health', (req, res) => {
     },
     recognition: providerStatus(),
   });
+});
+
+app.get('/api/config', (req, res) => {
+  res.json({ recognition: providerStatus(), tone: 'quiet' });
+});
+
+// Store (or clear) the recognition key. Kept in the data directory, never in the bundle.
+app.post('/api/config/recognition', (req, res) => {
+  const raw = String(req.body?.token ?? '').trim();
+  if (raw && !/^[A-Za-z0-9_-]{8,120}$/.test(raw)) {
+    return res.status(400).json({ error: 'invalid_token', message: 'That does not look like an AudD key. Copy it from the AudD dashboard.' });
+  }
+  writeConfig({ auddToken: raw });
+  res.json({ ok: true, recognition: providerStatus() });
 });
 
 app.get('/api/stats', (req, res) => {
