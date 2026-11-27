@@ -2,8 +2,11 @@ node_modules/
 dist/
 dist-static/
 release/
-data/enna-ragam.dbdata/enna-ragam.db-shm
+data/enna-ragam.db
+data/enna-ragam.db-shm
 data/enna-ragam.db-wal
+data/*.db
+data/config.json
 tools/cache/
 .env
 .env.local
